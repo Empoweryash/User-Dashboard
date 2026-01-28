@@ -1,0 +1,273 @@
+[
+  {
+    "first_name": "John",
+    "last_name": "Miller",
+    "gender": "Male",
+    "email": "john.miller1@example.com",
+    "password": "Password123!",
+    "city_id": 4,
+    "state_id": 3,
+    "country_id": 2,
+    "zip": "90001",
+    "interests": "Reading,Traveling"
+  },
+  {
+    "first_name": "Emma",
+    "last_name": "Wilson",
+    "gender": "Female",
+    "email": "emma.wilson1@example.com",
+    "password": "Password123!",
+    "city_id": 4,
+    "state_id": 3,
+    "country_id": 2,
+    "zip": "90002",
+    "interests": "Writing,Cooking"
+  },
+  {
+    "first_name": "Michael",
+    "last_name": "Brown",
+    "gender": "Male",
+    "email": "michael.brown1@example.com",
+    "password": "Password123!",
+    "city_id": 4,
+    "state_id": 3,
+    "country_id": 2,
+    "zip": "10001",
+    "interests": "Sports,Music"
+  },
+  {
+    "first_name": "Sophia",
+    "last_name": "Taylor",
+    "gender": "Female",
+    "email": "sophia.taylor1@example.com",
+    "password": "Password123!",
+    "city_id": 4,
+    "state_id": 3,
+    "country_id": 2,
+    "zip": "10002",
+    "interests": "Reading,Writing"
+  },
+  {
+    "first_name": "Daniel",
+    "last_name": "Anderson",
+    "gender": "Male",
+    "email": "daniel.anderson1@example.com",
+    "password": "Password123!",
+    "city_id": 4,
+    "state_id": 3,
+    "country_id": 2,
+    "zip": "60601",
+    "interests": "Gaming,Traveling"
+  },
+  {
+    "first_name": "Olivia",
+    "last_name": "Thomas",
+    "gender": "Female",
+    "email": "olivia.thomas1@example.com",
+    "password": "Password123!",
+    "city_id": 4,
+    "state_id": 3,
+    "country_id": 2,
+    "zip": "60602",
+    "interests": "Cooking,Music"
+  },
+  {
+    "first_name": "James",
+    "last_name": "Moore",
+    "gender": "Male",
+    "email": "james.moore1@example.com",
+    "password": "Password123!",
+    "city_id": 4,
+    "state_id": 3,
+    "country_id": 2,
+    "zip": "73301",
+    "interests": "Sports,Reading"
+  },
+  {
+    "first_name": "Ava",
+    "last_name": "Martin",
+    "gender": "Female",
+    "email": "ava.martin1@example.com",
+    "password": "Password123!",
+    "city_id": 4,
+    "state_id": 3,
+    "country_id": 2,
+    "zip": "73302",
+    "interests": "Writing,Traveling"
+  },
+
+  {
+    "first_name": "Ethan",
+    "last_name": "Clark",
+    "gender": "Male",
+    "email": "ethan.clark1@example.com",
+    "password": "Password123!",
+    "city_id": 4,
+    "state_id": 3,
+    "country_id": 2,
+    "zip": "33101",
+    "interests": "Music,Traveling"
+  },
+  {
+    "first_name": "Isabella",
+    "last_name": "Lewis",
+    "gender": "Female",
+    "email": "isabella.lewis1@example.com",
+    "password": "Password123!",
+    "city_id": 4,
+    "state_id": 3,
+    "country_id": 2,
+    "zip": "33102",
+    "interests": "Reading,Cooking"
+  },
+
+  {
+    "first_name": "Noah",
+    "last_name": "Walker",
+    "gender": "Male",
+    "email": "noah.walker1@example.com",
+    "password": "Password123!",
+    "city_id": 4,
+    "state_id": 3,
+    "country_id": 2,
+    "zip": "98101",
+    "interests": "Gaming,Music"
+  },
+  {
+    "first_name": "Mia",
+    "last_name": "Hall",
+    "gender": "Female",
+    "email": "mia.hall1@example.com",
+    "password": "Password123!",
+    "city_id": 4,
+    "state_id": 3,
+    "country_id": 2,
+    "zip": "98102",
+    "interests": "Writing,Reading"
+  },
+
+  {
+    "first_name": "Liam",
+    "last_name": "Allen",
+    "gender": "Male",
+    "email": "liam.allen1@example.com",
+    "password": "Password123!",
+    "city_id": 4,
+    "state_id": 3,
+    "country_id": 2,
+    "zip": "85001",
+    "interests": "Sports,Traveling"
+  },
+  {
+    "first_name": "Charlotte",
+    "last_name": "Young",
+    "gender": "Female",
+    "email": "charlotte.young1@example.com",
+    "password": "Password123!",
+    "city_id": 4,
+    "state_id": 3,
+    "country_id": 2,
+    "zip": "85002",
+    "interests": "Cooking,Music"
+  },
+
+  {
+    "first_name": "Benjamin",
+    "last_name": "King",
+    "gender": "Male",
+    "email": "benjamin.king1@example.com",
+    "password": "Password123!",
+    "city_id": 4,
+    "state_id": 3,
+    "country_id": 2,
+    "zip": "30301",
+    "interests": "Reading,Music"
+  },
+  {
+    "first_name": "Amelia",
+    "last_name": "Scott",
+    "gender": "Female",
+    "email": "amelia.scott1@example.com",
+    "password": "Password123!",
+    "city_id": 4,
+    "state_id": 3,
+    "country_id": 2,
+    "zip": "30302",
+    "interests": "Writing,Traveling"
+  },
+
+  {
+    "first_name": "Lucas",
+    "last_name": "Green",
+    "gender": "Male",
+    "email": "lucas.green1@example.com",
+    "password": "Password123!",
+    "city_id": 4,
+    "state_id": 3,
+    "country_id": 2,
+    "zip": "80201",
+    "interests": "Gaming,Sports"
+  },
+  {
+    "first_name": "Harper",
+    "last_name": "Adams",
+    "gender": "Female",
+    "email": "harper.adams1@example.com",
+    "password": "Password123!",
+    "city_id": 4,
+    "state_id": 3,
+    "country_id": 2,
+    "zip": "80202",
+    "interests": "Reading,Cooking"
+  },
+
+  {
+    "first_name": "Henry",
+    "last_name": "Baker",
+    "gender": "Male",
+    "email": "henry.baker1@example.com",
+    "password": "Password123!",
+    "city_id": 4,
+    "state_id": 3,
+    "country_id": 2,
+    "zip": "94101",
+    "interests": "Music,Traveling"
+  },
+  {
+    "first_name": "Ella",
+    "last_name": "Nelson",
+    "gender": "Female",
+    "email": "ella.nelson1@example.com",
+    "password": "Password123!",
+    "city_id": 4,
+    "state_id": 3,
+    "country_id": 2,
+    "zip": "94102",
+    "interests": "Writing,Reading"
+  },
+
+  {
+    "first_name": "Alexander",
+    "last_name": "Carter",
+    "gender": "Male",
+    "email": "alexander.carter1@example.com",
+    "password": "Password123!",
+    "city_id": 4,
+    "state_id": 3,
+    "country_id": 2,
+    "zip": "02101",
+    "interests": "Sports,Music"
+  },
+  {
+    "first_name": "Grace",
+    "last_name": "Mitchell",
+    "gender": "Female",
+    "email": "grace.mitchell1@example.com",
+    "password": "Password123!",
+    "city_id": 4,
+    "state_id": 3,
+    "country_id": 2,
+    "zip": "02102",
+    "interests": "Cooking,Reading"
+  }
+]
