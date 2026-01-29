@@ -93,13 +93,19 @@ const ResetPassword = () => {
         margin: '3rem auto'
       }}>
         <h3 style={{
-          background: 'linear-gradient(135deg, #667eea, #764ba2)',
-          WebkitBackgroundClip: 'text',
-          WebkitTextFillColor: 'transparent',
-          backgroundClip: 'text',
+          color: '#667eea',
           fontSize: '1.8rem',
+          fontWeight: 700,
           marginBottom: '2rem'
         }}>Reset Password</h3>
+        
+        {/* Display warning/error messages */}
+        {message && (
+          <Alert variant="warning" className="mb-3">
+            {message}
+          </Alert>
+        )}
+        
         <p className="text-muted">If you don't have a reset token in your URL, you can paste it here:</p>
         
         <div className="mb-4 p-3 border rounded" style={{ borderColor: '#e5e7eb', borderRadius: '12px', background: 'rgba(102, 126, 234, 0.05)' }}>
@@ -141,14 +147,18 @@ const ResetPassword = () => {
       margin: '3rem auto'
     }}>
       <h3 style={{
-        background: 'linear-gradient(135deg, #667eea, #764ba2)',
-        WebkitBackgroundClip: 'text',
-        WebkitTextFillColor: 'transparent',
-        backgroundClip: 'text',
+        color: '#667eea',
         fontSize: '2rem',
+        fontWeight: 700,
         marginBottom: '2rem'
       }}>Reset Password</h3>
-      {message && <Alert variant={success ? 'success' : 'danger'}>{message}</Alert>}
+
+      {/* Display success/error messages */}
+      {message && (
+        <Alert variant={success ? 'success' : 'danger'} className="mb-3">
+          {message}
+        </Alert>
+      )}
 
       {!success && (
         <form onSubmit={handleSubmit}>

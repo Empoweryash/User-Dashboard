@@ -60,11 +60,9 @@ const ForgotPassword = () => {
       margin: '3rem auto'
     }}>
       <h3 style={{
-        background: 'linear-gradient(135deg, #667eea, #764ba2)',
-        WebkitBackgroundClip: 'text',
-        WebkitTextFillColor: 'transparent',
-        backgroundClip: 'text',
+        color: '#667eea',
         fontSize: '2rem',
+        fontWeight: 700,
         marginBottom: '2rem'
       }}>Reset Password</h3>
       {message && <Alert variant={success ? 'success' : 'info'}>{message}</Alert>}

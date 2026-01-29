@@ -1,5 +1,5 @@
 import  { useState, useEffect, useContext, useCallback } from 'react';
-import { getUsers, deleteUser, resetPassword, getCountries, getStates, getAllCities, getGenders, getSortOptions } from '../services/api';
+import { getUsers, deleteUser, resetPassword, getCountries, getStates, getAllCities, getGenders, changeUserRole } from '../services/api';
 import { AuthContext } from '../context/AuthContext';
 import { Button, Card, Row, Col, Container, Form, Table, Pagination } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
@@ -10,32 +10,76 @@ const UserList = () => {
   const [states, setStates] = useState([]);
   const [cities, setCities] = useState([]);
   const [genders, setGenders] = useState([]);
-  const [sortOptions, setSortOptions] = useState([]);
-  const [sortBy, setSortBy] = useState(localStorage.getItem('sortBy') || 'first_name');
+  
+  // Server-side parameters
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(Number(localStorage.getItem('users_page_size')) || 10);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [sortBy, setSortBy] = useState(localStorage.getItem('sortBy') || 'id');
+  const [sortOrder, setSortOrder] = useState('ASC');
   const [filterGender, setFilterGender] = useState(localStorage.getItem('filterGender') || '');
-  const [filterCountry, setFilterCountry] = useState(localStorage.getItem('filterCountry') || '');
-  const { token, logout } = useContext(AuthContext);
+  const [filterState, setFilterState] = useState(localStorage.getItem('filterState') || '');
+  const [filterRole, setFilterRole] = useState(localStorage.getItem('filterRole') || '');
+  
+  // Pagination metadata from server
+  const [totalCount, setTotalCount] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const [loading, setLoading] = useState(false);
+  
+  const { user, token, logout } = useContext(AuthContext);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    // If a non-admin somehow visits /users, send them to their profile edit page
+    if (!user) return;
+    if (user.role !== 'Admin') {
+      navigate('/dashboard');
+    }
+  }, [user, navigate]);
 
   const fetchUsers = useCallback(async () => {
     try {
-      const res = await getUsers(token);
-      setUsers(res.data);
+      setLoading(true);
+      const params = {
+        page: currentPage,
+        pageSize: pageSize,
+        search: searchTerm || undefined,
+        sortBy: sortBy,
+        sortOrder: sortOrder,
+        filterState: filterState || undefined,
+        filterGender: filterGender || undefined,
+        filterRole: filterRole || undefined
+      };
+      
+      const res = await getUsers(params);
+      setUsers(res.data.users || []);
+      setTotalCount(res.data.pagination?.totalCount || 0);
+      setTotalPages(res.data.pagination?.totalPages || 1);
     } catch (err) {
+      // If user is not authorized to list users, redirect to their own profile
+      if (err.response && err.response.status === 403 && user) {
+        navigate('/dashboard');
+        return;
+      }
       alert('Error fetching users, please login again');
       logout();
       navigate('/login');
+    } finally {
+      setLoading(false);
     }
-  }, [token, logout, navigate]);
+  }, [currentPage, pageSize, searchTerm, sortBy, sortOrder, filterState, filterGender, filterRole, user, logout, navigate]);
 
   useEffect(() => {
     fetchUsers();
+  }, [fetchUsers]);
+
+  useEffect(() => {
     fetchCountries();
     fetchStates();
     fetchCities();
     fetchGenders();
-    fetchSortOptions();
-  }, [fetchUsers]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     localStorage.setItem('sortBy', sortBy);
@@ -44,10 +88,6 @@ const UserList = () => {
   useEffect(() => {
     localStorage.setItem('filterGender', filterGender);
   }, [filterGender]);
-
-  useEffect(() => {
-    localStorage.setItem('filterCountry', filterCountry);
-  }, [filterCountry]);
 
   
 
@@ -87,13 +127,56 @@ const UserList = () => {
     }
   };
 
-  const fetchSortOptions = async () => {
-    try {
-      const res = await getSortOptions();
-      setSortOptions(res.data);
-    } catch (err) {
-      console.error('Error fetching sort options:', err);
+  // Smart pagination: only show limited page numbers to avoid overflow
+  const getPaginationItems = () => {
+    const items = [];
+    const maxVisible = 7; // Maximum number of page buttons to show
+    
+    if (totalPages <= maxVisible) {
+      // Show all pages if total is less than max visible
+      for (let i = 1; i <= totalPages; i++) {
+        items.push(i);
+      }
+    } else {
+      // Always show first page
+      items.push(1);
+      
+      // Calculate range around current page
+      let startPage = Math.max(2, currentPage - 1);
+      let endPage = Math.min(totalPages - 1, currentPage + 1);
+      
+      // Adjust if we're near the start
+      if (currentPage <= 3) {
+        startPage = 2;
+        endPage = Math.min(5, totalPages - 1);
+      }
+      
+      // Adjust if we're near the end
+      if (currentPage >= totalPages - 2) {
+        startPage = Math.max(2, totalPages - 4);
+        endPage = totalPages - 1;
+      }
+      
+      // Add ellipsis before if needed
+      if (startPage > 2) {
+        items.push('...');
+      }
+      
+      // Add middle pages
+      for (let i = startPage; i <= endPage; i++) {
+        items.push(i);
+      }
+      
+      // Add ellipsis after if needed
+      if (endPage < totalPages - 1) {
+        items.push('...');
+      }
+      
+      // Always show last page
+      items.push(totalPages);
     }
+    
+    return items;
   };
 
   // Inline SVG icons to avoid new dependencies
@@ -142,18 +225,27 @@ const UserList = () => {
   };
 
   const [viewMode, setViewMode] = useState('cards'); // 'cards' or 'table'
-  const [pageSize, setPageSize] = useState(Number(localStorage.getItem('users_page_size')) || 10);
-  const [currentPage, setCurrentPage] = useState(1);
-
 
   const handleDelete = async (id) => {
     if (!window.confirm('Delete this user?')) return;
     try {
       await deleteUser(id, token);
-      setUsers((prev) => prev.filter(u => u.id !== id));
+      // Refresh the current page after deletion
+      fetchUsers();
       alert('User deleted');
     } catch (err) {
       alert(err.response?.data?.message || 'Error deleting user');
+    }
+  };
+
+  const handleRoleChange = async (id, role) => {
+    if (!window.confirm(`Change role for user ${id} to ${role}?`)) return;
+    try {
+      const res = await changeUserRole(id, role);
+      setUsers(prev => prev.map(u => u.id === id ? { ...u, role: res.data.user?.role || role } : u));
+      alert('Role updated');
+    } catch (err) {
+      alert(err.response?.data?.message || 'Error updating role');
     }
   };
 
@@ -168,32 +260,48 @@ const UserList = () => {
     }
   };
 
-  // Filter and sort users
-  const processedUsers = users
-    .filter(u => !filterGender || u.gender === filterGender)
-    .filter(u => !filterCountry || String(u.country_id) === String(filterCountry))
-    .sort((a, b) => {
-      if (sortBy === 'name') return (a.first_name + ' ' + a.last_name).localeCompare(b.first_name + ' ' + b.last_name);
-      return a[sortBy] > b[sortBy] ? 1 : a[sortBy] < b[sortBy] ? -1 : 0;
-    });
+  // Handler functions for server-side operations
+  const handleSearchChange = (e) => {
+    setSearchTerm(e.target.value);
+    setCurrentPage(1); // Reset to first page on search
+  };
 
-  // Pagination
-  const totalItems = processedUsers.length;
-  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+  const handleSortChange = (newSortBy) => {
+    if (sortBy === newSortBy) {
+      // Toggle sort order if same column
+      setSortOrder(sortOrder === 'ASC' ? 'DESC' : 'ASC');
+    } else {
+      setSortBy(newSortBy);
+      setSortOrder('ASC');
+    }
+    setCurrentPage(1); // Reset to first page on sort change
+  };
 
-  useEffect(() => {
-    if (currentPage > totalPages) setCurrentPage(totalPages);
-  }, [currentPage, totalPages]);
+  const handlePageSizeChange = (newSize) => {
+    setPageSize(newSize);
+    setCurrentPage(1); // Reset to first page
+    localStorage.setItem('users_page_size', String(newSize));
+  };
 
-  const paginatedUsers = processedUsers.slice((currentPage - 1) * pageSize, currentPage * pageSize);
-
-  // Group the current page by gender for card layout
-  const groupedUsers = paginatedUsers.reduce((acc, u) => {
-    const key = u.gender || 'Unknown';
-    acc[key] = acc[key] || [];
-    acc[key].push(u);
-    return acc;
-  }, {});
+  const handleFilterChange = (filterType, value) => {
+    switch(filterType) {
+      case 'gender':
+        setFilterGender(value);
+        localStorage.setItem('filterGender', value);
+        break;
+      case 'state':
+        setFilterState(value);
+        localStorage.setItem('filterState', value);
+        break;
+      case 'role':
+        setFilterRole(value);
+        localStorage.setItem('filterRole', value);
+        break;
+      default:
+        break;
+    }
+    setCurrentPage(1); // Reset to first page on filter change
+  };
 
   return (
     <Container className="mt-4">
@@ -202,33 +310,65 @@ const UserList = () => {
           <h3>User List</h3>
         </Col>
         <Col xs="auto" className="d-flex align-items-center">
+          {user && user.role === 'Admin' && (
+            <>
+              <Button className="btn-ivory me-2" size="sm" onClick={() => navigate('/admin/dashboard')}>Admin Dashboard</Button>
+              <Button className="btn-ivory me-2" size="sm" onClick={() => navigate('/admin/audit')}>Audit Log</Button>
+            </>
+          )}
           <Button variant="secondary" onClick={() => { logout(); navigate('/login'); }}>Logout</Button>
         </Col>
       </Row>
       <Row className="mb-3">
-        <Col md={4}>
+        <Col md={3}>
+          <Form.Group>
+            <Form.Label>Search</Form.Label>
+            <Form.Control 
+              type="text" 
+              placeholder="Search by name or email..." 
+              value={searchTerm}
+              onChange={handleSearchChange}
+            />
+          </Form.Group>
+        </Col>
+        <Col md={3}>
           <Form.Group>
             <Form.Label>Sort By</Form.Label>
-            <Form.Select value={sortBy} onChange={e => setSortBy(e.target.value)}>
-              {sortOptions.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
+            <Form.Select value={sortBy} onChange={e => handleSortChange(e.target.value)}>
+              <option value="id">ID</option>
+              <option value="first_name">First Name</option>
+              <option value="last_name">Last Name</option>
+              <option value="email">Email</option>
+              <option value="role">Role</option>
+              <option value="created_at">Date Created</option>
             </Form.Select>
           </Form.Group>
         </Col>
-        <Col md={4}>
+        <Col md={2}>
           <Form.Group>
-            <Form.Label>Filter by Gender</Form.Label>
-            <Form.Select value={filterGender} onChange={e => setFilterGender(e.target.value)}>
+            <Form.Label>Gender</Form.Label>
+            <Form.Select value={filterGender} onChange={e => handleFilterChange('gender', e.target.value)}>
               <option value="">All</option>
               {genders.map(g => <option key={g.value} value={g.value}>{g.label}</option>)}
             </Form.Select>
           </Form.Group>
         </Col>
-        <Col md={4}>
+        <Col md={2}>
           <Form.Group>
-            <Form.Label>Filter by Country</Form.Label>
-            <Form.Select value={filterCountry} onChange={e => setFilterCountry(e.target.value)}>
+            <Form.Label>State</Form.Label>
+            <Form.Select value={filterState} onChange={e => handleFilterChange('state', e.target.value)}>
               <option value="">All</option>
-              {countries.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
+              {states.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
+            </Form.Select>
+          </Form.Group>
+        </Col>
+        <Col md={2}>
+          <Form.Group>
+            <Form.Label>Role</Form.Label>
+            <Form.Select value={filterRole} onChange={e => handleFilterChange('role', e.target.value)}>
+              <option value="">All</option>
+              <option value="Admin">Admin</option>
+              <option value="User">User</option>
             </Form.Select>
           </Form.Group>
         </Col>
@@ -236,53 +376,108 @@ const UserList = () => {
       <Row className="mb-3">
         <Col md={6} className="d-flex align-items-center">
           <Form.Label className="me-2 mb-0">Show</Form.Label>
-          <Form.Select value={pageSize} onChange={e => { setPageSize(Number(e.target.value)); setCurrentPage(1); localStorage.setItem('users_page_size', String(e.target.value)); }} style={{ width: '110px' }}>
+          <Form.Select value={pageSize} onChange={e => handlePageSizeChange(Number(e.target.value))} style={{ width: '110px' }}>
             <option value={10}>10</option>
-            <option value={20}>20</option>
+            <option value={25}>25</option>
             <option value={50}>50</option>
           </Form.Select>
           <span className="ms-2">per page</span>
+          <span className="ms-4 text-muted">
+            Showing {users.length > 0 ? ((currentPage - 1) * pageSize + 1) : 0} - {Math.min(currentPage * pageSize, totalCount)} of {totalCount}
+          </span>
         </Col>
-        <Col className="d-flex justify-content-end">
+        <Col className="d-flex justify-content-end align-items-center">
+          {loading && <span className="me-3 text-muted">Loading...</span>}
           <Button variant="primary" size="sm" onClick={() => setViewMode(v => v === 'cards' ? 'table' : 'cards')}>
             {viewMode === 'cards' ? 'Table View' : 'Card View'}
           </Button>
         </Col>
       </Row>
+      {/* Pagination Summary */}
+      <Row className="mb-2">
+        <Col className="text-center">
+          <small className="text-muted">
+            Showing {Math.min((currentPage - 1) * pageSize + 1, totalCount)}-{Math.min(currentPage * pageSize, totalCount)} of {totalCount} users
+            {searchTerm && ` (filtered by "${searchTerm}")`}
+          </small>
+        </Col>
+      </Row>
+      
+      {/* Pagination Controls */}
       <Row className="mb-3">
-        <Col className="d-flex justify-content-center">
-          <div className="d-flex align-items-center">
-            <Button variant="outline-secondary" size="sm" className="me-2" disabled={currentPage === 1} onClick={() => setCurrentPage(p => Math.max(1, p - 1))}>Prev</Button>
-            <Pagination className="mb-0">
-              {Array.from({ length: totalPages }).map((_, i) => (
-                <Pagination.Item key={i+1} active={i + 1 === currentPage} onClick={() => setCurrentPage(i + 1)}>{i + 1}</Pagination.Item>
-              ))}
-            </Pagination>
-            <Button variant="outline-secondary" size="sm" className="ms-2" disabled={currentPage === totalPages} onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}>Next</Button>
+        <Col>
+          <div className="d-flex align-items-center flex-wrap justify-content-center" style={{ gap: '0.5rem', maxWidth: '100%', overflow: 'hidden' }}>
+            <Button className="btn-ivory" size="sm" disabled={currentPage === 1} onClick={() => setCurrentPage(p => Math.max(1, p - 1))}>
+              Prev
+            </Button>
+            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '0.25rem', maxWidth: '600px' }}>
+              <Pagination className="mb-0 pagination-sm" style={{ flexWrap: 'wrap', justifyContent: 'center' }}>
+                {getPaginationItems().map((page, idx) => (
+                  page === '...' ? (
+                    <Pagination.Ellipsis key={`ellipsis-${idx}`} disabled />
+                  ) : (
+                    <Pagination.Item 
+                      key={page} 
+                      active={page === currentPage} 
+                      onClick={() => setCurrentPage(page)}
+                    >
+                      {page}
+                    </Pagination.Item>
+                  )
+                ))}
+              </Pagination>
+            </div>
+            <Button className="btn-ivory" size="sm" disabled={currentPage === totalPages} onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}>
+              Next
+            </Button>
+            {totalPages > 10 && (
+              <div className="d-flex align-items-center ms-2" style={{ gap: '0.25rem' }}>
+                <small className="text-muted" style={{ whiteSpace: 'nowrap' }}>Go to:</small>
+                <Form.Control 
+                  type="number" 
+                  size="sm" 
+                  min="1" 
+                  max={totalPages}
+                  placeholder="#"
+                  style={{ width: '70px' }}
+                  onKeyPress={(e) => {
+                    if (e.key === 'Enter') {
+                      const page = parseInt(e.target.value);
+                      if (page >= 1 && page <= totalPages) {
+                        setCurrentPage(page);
+                        e.target.value = '';
+                      }
+                    }
+                  }}
+                />
+              </div>
+            )}
           </div>
         </Col>
       </Row>
       {viewMode === 'table' ? (
         <div>
-          <div className="mb-2" style={{ textAlign: 'right', color: '#9aa9bf' }}>
-            Showing {(totalItems === 0) ? 0 : (currentPage - 1) * pageSize + 1} - {Math.min(currentPage * pageSize, totalItems)} of {totalItems}
-          </div>
           <Table responsive bordered hover>
             <thead>
               <tr>
                 <th>Name</th>
                 <th>Email</th>
                 <th>Gender</th>
-                <th>Country</th>
                 <th>State</th>
-                <th>City</th>
-                <th>Zip</th>
+                <th>Role</th>
                 <th>Interests</th>
-                <th>Actions</th>
+                <th style={{ width: 220 }}>Actions</th>
               </tr>
             </thead>
             <tbody>
-              {paginatedUsers.map(u => (
+              {users.length === 0 ? (
+                <tr>
+                  <td colSpan="7" className="text-center">
+                    {loading ? 'Loading...' : 'No users found'}
+                  </td>
+                </tr>
+              ) : (
+                users.map(u => (
                 <tr key={u.id}>
                   <td>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -292,35 +487,51 @@ const UserList = () => {
                   </td>
                   <td>{u.email}</td>
                   <td>{u.gender}</td>
-                  <td>{countries.find(c => String(c.value) === String(u.country_id))?.label || u.country_id}</td>
                   <td>{states.find(s => String(s.value) === String(u.state_id))?.label || u.state_id}</td>
-                  <td>{cities.find(c => String(c.value) === String(u.city_id))?.label || u.city_id}</td>
-                  <td>{u.zip}</td>
+                  <td>{u.role || 'User'}</td>
                   <td>{u.interests || 'None'}</td>
                   <td>
                     <div className="action-icons" style={{ display: 'flex', gap: '0.5rem' }}>
-                      <Button variant="outline-primary" size="sm" onClick={() => navigate(`/edit-user/${u.id}`)} title="Edit user">
-                        <EditIcon />
-                      </Button>
-                      <Button variant="outline-danger" size="sm" onClick={() => handleDelete(u.id)} title="Delete user">
-                        <DeleteIcon />
-                      </Button>
-                      <Button variant="outline-secondary" size="sm" onClick={() => handleReset(u.id)} title="Reset password">
-                        <ResetIcon />
-                      </Button>
+                      {user && user.role === 'Admin' && (
+                        <Form.Select size="sm" value={u.role || 'User'} onChange={(e) => handleRoleChange(u.id, e.target.value)} style={{ width: 90, minWidth: 70 }}>
+                          <option value="User">User</option>
+                          <option value="Admin">Admin</option>
+                        </Form.Select>
+                      )}
+                      {(user && (user.role === 'Admin' || user.id === u.id)) && (
+                        <Button variant="outline-primary" size="sm" onClick={() => navigate(`/edit-user/${u.id}`)} title="Edit user">
+                          <EditIcon />
+                        </Button>
+                      )}
+                      {user && user.role === 'Admin' && (
+                        <>
+                          <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                            <Button variant="outline-danger" size="sm" onClick={() => handleDelete(u.id)} title="Delete user">
+                              <DeleteIcon />
+                            </Button>
+                            <Button variant="outline-secondary" size="sm" onClick={() => handleReset(u.id)} title="Reset password">
+                              <ResetIcon />
+                            </Button>
+                          </div>
+                        </>
+                      )}
                     </div>
                   </td>
                 </tr>
-              ))}
+              ))
+              )}
             </tbody>
           </Table>
         </div>
       ) : (
-        Object.keys(groupedUsers).map(gender => (
-          <div key={gender}>
-            <h4 className="mt-4">{gender}</h4>
+        <div>
+          {users.length === 0 ? (
+            <div className="text-center text-muted mt-5">
+              {loading ? 'Loading...' : 'No users found'}
+            </div>
+          ) : (
             <Row>
-              {groupedUsers[gender].map(u => (
+              {users.map(u => (
                 <Col md={6} lg={4} key={u.id} className="mb-4">
                   <Card
                     className="h-100 dark-card"
@@ -336,9 +547,7 @@ const UserList = () => {
                     <Card.Body>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
                         <Avatar src={u.profile_picture || u.profile} name={`${u.first_name} ${u.last_name}`} size={56} />
-                        <Card.Title className="mb-0">
-                          {u.first_name} {u.last_name}
-                        </Card.Title>
+                        <Card.Title className="mb-0">{u.first_name} {u.last_name}</Card.Title>
                       </div>
                       <Card.Text>
                         <strong style={{ color: '#1f2937' }}>Email:</strong> <span style={{ color: '#667eea' }}>{u.email}</span><br />
@@ -349,28 +558,36 @@ const UserList = () => {
                         <strong style={{ color: '#9aa9bf' }}>Zip:</strong> {u.zip}<br />
                         <strong style={{ color: '#9aa9bf' }}>Interests:</strong> {u.interests || 'None'}
                       </Card.Text>
-                      <div className="action-icons" style={{ 
-                        display: 'flex', 
-                        gap: '0.5rem',
-                        flexWrap: 'wrap'
-                      }}>
-                        <Button variant="outline-primary" size="sm" onClick={() => navigate(`/edit-user/${u.id}`)} title="Edit user">
-                          <EditIcon />
-                        </Button>
-                        <Button variant="outline-danger" size="sm" onClick={() => handleDelete(u.id)} title="Delete user">
-                          <DeleteIcon />
-                        </Button>
-                        <Button variant="outline-secondary" size="sm" onClick={() => handleReset(u.id)} title="Reset password">
-                          <ResetIcon />
-                        </Button>
+                      <div className="action-icons" style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
+                        {(user && (user.role === 'Admin' || user.id === u.id)) && (
+                          <Button variant="outline-primary" size="sm" onClick={() => navigate(`/edit-user/${u.id}`)} title="Edit user">
+                            <EditIcon />
+                          </Button>
+                        )}
+                        {user && user.role === 'Admin' && (
+                          <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                            <Button variant="outline-danger" size="sm" onClick={() => handleDelete(u.id)} title="Delete user">
+                              <DeleteIcon />
+                            </Button>
+                            <Button variant="outline-secondary" size="sm" onClick={() => handleReset(u.id)} title="Reset password">
+                              <ResetIcon />
+                            </Button>
+                          </div>
+                        )}
+                        {user && user.role === 'Admin' && (
+                          <Form.Select size="sm" value={u.role || 'User'} onChange={(e) => handleRoleChange(u.id, e.target.value)} style={{ width: 90, minWidth: 70 }}>
+                            <option value="User">User</option>
+                            <option value="Admin">Admin</option>
+                          </Form.Select>
+                        )}
                       </div>
                     </Card.Body>
                   </Card>
                 </Col>
               ))}
             </Row>
-          </div>
-        ))
+          )}
+        </div>
       )}
     </Container>
   );
