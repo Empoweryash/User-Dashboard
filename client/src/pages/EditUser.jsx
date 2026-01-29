@@ -11,7 +11,7 @@ import { getCountries, getStates, getCities, getUser, updateUser } from '../serv
 
 const EditUser = () => {
   const { id } = useParams();
-  const { token } = useContext(AuthContext);
+  const { user, token } = useContext(AuthContext);
   const navigate = useNavigate();
 
   const [form, setForm] = useState({
@@ -40,6 +40,14 @@ const EditUser = () => {
     fetchUser();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    // Only allow admins or the owner to edit
+    if (!user) return;
+    if (user.role !== 'Admin' && String(user.id) !== String(id)) {
+      navigate('/');
+    }
+  }, [user, id, navigate]);
 
   const fetchCountries = async () => {
     try {
@@ -170,11 +178,9 @@ const EditUser = () => {
       marginBottom: '2rem'
     }}>
       <h3 style={{
-        background: 'linear-gradient(135deg, #667eea, #764ba2)',
-        WebkitBackgroundClip: 'text',
-        WebkitTextFillColor: 'transparent',
-        backgroundClip: 'text',
-        fontSize: '2rem'
+        color: '#667eea',
+        fontSize: '2rem',
+        fontWeight: 700
       }}>Edit User</h3>
       {message && <Alert variant="info">{message}</Alert>}
       <Form onSubmit={handleSubmit} noValidate>

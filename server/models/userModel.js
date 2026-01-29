@@ -73,3 +73,33 @@ export const bulkCreateUsers = async (users) => {
   const result = await pool.query('SELECT * FROM create_users_bulk($1::jsonb)', [JSON.stringify(prepared)]);
   return result.rows;
 };
+
+export const getUserCount = async () => {
+  const result = await pool.query('SELECT COUNT(*)::int as count FROM users');
+  return result.rows[0].count;
+};
+
+export const getUsersPaginated = async (filters) => {
+  const { 
+    page = 1, 
+    pageSize = 10, 
+    search = null, 
+    sortBy = 'id', 
+    sortOrder = 'ASC', 
+    filterState = null, 
+    filterGender = null, 
+    filterRole = null 
+  } = filters;
+  
+  const result = await pool.query(
+    'SELECT * FROM get_users_paginated($1, $2, $3, $4, $5, $6, $7, $8)',
+    [page, pageSize, search, sortBy, sortOrder, filterState, filterGender, filterRole]
+  );
+  return result.rows;
+};
+
+export const setUserRole = async (id, role) => {
+  // Attempt to set role on users table. If the column doesn't exist this will throw.
+  const result = await pool.query('UPDATE users SET role = $1 WHERE id = $2 RETURNING *', [role, id]);
+  return result.rows[0];
+};

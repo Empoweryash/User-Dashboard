@@ -4,7 +4,7 @@ import SelectField from '../components/SelectField';
 import RadioGroup from '../components/RadioGroup';
 import CheckboxGroup from '../components/CheckboxGroup';
 import CustomButton from '../components/Button';
-import { registerUser, getCountries, getStates, getCities, bulkCreateUsers } from '../services/api';
+import { registerUser, getCountries, getStates, getCities, bulkCreateUsers, bulkCreateUsersStream } from '../services/api';
 import { Card, Row, Col, Form, Alert, Spinner, Button as RBButton, Modal } from 'react-bootstrap';
 import { showToast } from '../utils/toastService';
 import { useNavigate, Link } from 'react-router-dom';
@@ -304,17 +304,32 @@ const Registration = () => {
 
             try {
               setLoading(true);
-              // call API (model will hash passwords)
-              const res = await bulkCreateUsers(users);
+              let res;
+              
+              // Use streaming endpoint for large datasets (> 100 users) or large files (> 100KB)
+              if (users.length > 100 || file.size > 100 * 1024) {
+                console.log(`📊 Using streaming upload for ${users.length} users (${(file.size / 1024).toFixed(2)} KB)`);
+                showToast({ message: `Processing ${users.length} users... This may take a moment.`, variant: 'info' });
+                res = await bulkCreateUsersStream(file);
+              } else {
+                console.log(`📊 Using standard upload for ${users.length} users`);
+                res = await bulkCreateUsers(users);
+              }
+              
               console.log('bulkCreate response', res);
               const ok = res && (res.status === 200 || res.status === 201);
               if (ok) {
-                const insertedCount = res.data?.users?.length ?? null;
-                showToast({ message: res.data.message || (insertedCount ? `Inserted ${insertedCount} users` : 'Bulk insert completed'), variant: 'success' });
+                const insertedCount = res.data?.inserted || res.data?.users?.length || null;
+                const totalCount = res.data?.total || users.length;
+                const duration = res.data?.duration || '';
+                const successMsg = insertedCount 
+                  ? `Successfully inserted ${insertedCount}/${totalCount} users${duration ? ` in ${duration}` : ''}`
+                  : 'Bulk insert completed';
+                showToast({ message: res.data.message || successMsg, variant: 'success' });
                 // clear file input
                 if (fileInputRef.current) fileInputRef.current.value = '';
                 // redirect to login after short confirmation
-                setTimeout(() => navigate('/login'), 2000);
+                setTimeout(() => navigate('/login'), 3000);
               } else {
                 showToast({ message: 'Bulk insert returned unexpected response', variant: 'danger' });
                 console.error('Unexpected bulk insert response', res);

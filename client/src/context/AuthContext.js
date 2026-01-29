@@ -3,8 +3,16 @@ import React, { createContext, useState, useEffect } from 'react';
 export const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
-  const [token, setToken] = useState(localStorage.getItem('token') || '');
+  const [user, setUser] = useState(() => {
+    try {
+      const raw = localStorage.getItem('user');
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
+  });
+
+  const [token, setToken] = useState(() => localStorage.getItem('token') || '');
 
   useEffect(() => {
     if (token) {
@@ -13,6 +21,18 @@ export const AuthProvider = ({ children }) => {
       localStorage.removeItem('token');
     }
   }, [token]);
+
+  useEffect(() => {
+    if (user) {
+      try {
+        localStorage.setItem('user', JSON.stringify(user));
+      } catch (e) {
+        console.warn('Failed to persist user to localStorage', e);
+      }
+    } else {
+      localStorage.removeItem('user');
+    }
+  }, [user]);
 
   const login = (userData, token) => {
     setUser(userData);

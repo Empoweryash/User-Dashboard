@@ -12,8 +12,8 @@ CREATE OR REPLACE FUNCTION create_user(
   p_country_id integer,
   p_zip text
 ) RETURNS SETOF users AS $$
-  INSERT INTO users (first_name, last_name, gender, email, password, city_id, state_id, country_id, zip)
-  VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+  INSERT INTO users (first_name, last_name, gender, email, password, city_id, state_id, country_id, zip, role)
+  VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9, 'User')
   RETURNING *;
 $$ LANGUAGE SQL;
 
@@ -67,7 +67,7 @@ $$ LANGUAGE SQL;
 -- { "first_name": "A", "last_name": "B", "gender": "M", "email": "a@b.com", "password": "<hashed-password>", "city_id": 1, "state_id": 1, "country_id": 1, "zip": "00000", "interests": "..." }
 -- Note: Passwords should be hashed by the caller (bcrypt) before calling this function.
 CREATE OR REPLACE FUNCTION create_users_bulk(p_users jsonb) RETURNS SETOF users AS $$
-  INSERT INTO users (first_name, last_name, gender, email, password, city_id, state_id, country_id, zip, interests)
+  INSERT INTO users (first_name, last_name, gender, email, password, city_id, state_id, country_id, zip, interests, role)
   SELECT
     (u->>'first_name')::text,
     (u->>'last_name')::text,
@@ -78,7 +78,8 @@ CREATE OR REPLACE FUNCTION create_users_bulk(p_users jsonb) RETURNS SETOF users 
     (NULLIF(u->>'state_id','')::integer),
     (NULLIF(u->>'country_id','')::integer),
     (u->>'zip')::text,
-    (u->>'interests')::text
+    (u->>'interests')::text,
+    COALESCE((u->>'role')::text, 'User')
   FROM jsonb_array_elements(p_users) as u
   RETURNING *;
 $$ LANGUAGE SQL;

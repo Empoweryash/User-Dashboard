@@ -6,6 +6,9 @@ import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
 import UserList from './pages/UserList';
 import EditUser from './pages/EditUser';
+import Dashboard from './pages/Dashboard';
+import AdminDashboard from './pages/AdminDashboard';
+import AuditLog from './pages/AuditLog';
 import { AuthContext } from './context/AuthContext';
 import { ToastContainer, Toast } from 'react-bootstrap';
 import { useState, useEffect } from 'react';
@@ -49,6 +52,9 @@ function App() {
 
         {/* Protected routes */}
         <Route path="/users" element={<ProtectedRoute><UserList /></ProtectedRoute>} />
+        <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+        <Route path="/admin/dashboard" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} />
+        <Route path="/admin/audit" element={<ProtectedRoute><AuditLog /></ProtectedRoute>} />
         <Route path="/edit-user/:id" element={<ProtectedRoute><EditUser /></ProtectedRoute>} />
 
         {/* Fallback route */}
